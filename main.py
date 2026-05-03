@@ -1563,6 +1563,18 @@ def render_data_export(config, data_gen):
                         mime="text/markdown"
                     )
                 else:
+                    html_body = report_content
+                    html_body = html_body.replace('# ', '<h1>')
+                    html_body = html_body.replace('## ', '</h1><h2>')
+                    html_body = html_body.replace('### ', '</h2><h3>')
+                    html_body = html_body.replace('\n---', '</h3><hr>')
+                    html_body = html_body.replace('\n|', '</h3><table>')
+                    html_body = html_body.replace('\n- ', '<li>')
+                    html_body = html_body.replace('1. ', '<li>')
+                    html_body = html_body.replace('2. ', '</li><li>')
+                    html_body = html_body.replace('3. ', '</li><li>')
+                    html_body = html_body.replace('4. ', '</li><li>')
+                    
                     html_content = f"""
                     <!DOCTYPE html>
                     <html>
@@ -1582,7 +1594,7 @@ def render_data_export(config, data_gen):
                         </style>
                     </head>
                     <body>
-                        {report_content.replace('# ', '<h1>').replace('## ', '</h1><h2>').replace('### ', '</h2><h3>').replace('\n---', '</h3><hr>').replace('\n|', '</h3><table>').replace('\n- ', '<li>').replace('1. ', '<li>').replace('2. ', '</li><li>').replace('3. ', '</li><li>').replace('4. ', '</li><li>')}
+                        {html_body}
                     </body>
                     </html>
                     """
