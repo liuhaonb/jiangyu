@@ -540,6 +540,33 @@ def render_region_comparison(config, data_gen):
         st.info("暂无数据")
         return
     
+    region_summary = historical_data.groupby("region").agg({
+        "rainfall_mm": ["sum", "mean", "max", "min", "std"],
+        "latitude": "first",
+        "longitude": "first"
+    }).reset_index()
+    
+    region_summary.columns = [
+        "region", "total_rainfall", "avg_rainfall", "max_rainfall", 
+        "min_rainfall", "std_rainfall", "latitude", "longitude"
+    ]
+    
+    rain_days = historical_data[historical_data["rainfall_mm"] > 0].groupby("region").size()
+    total_days = historical_data.groupby("region").size()
+    region_summary["rain_ratio"] = (rain_days / total_days * 100).values
+    
+    region_summary["rank_total"] = region_summary["total_rainfall"].rank(ascending=False, method="min")
+    region_summary["rank_avg"] = region_summary["avg_rainfall"].rank(ascending=False, method="min")
+    region_summary["rank_max"] = region_summary["max_rainfall"].rank(ascending=False, method="min")
+    
+    region_summary["综合排名"] = (
+        region_summary["rank_total"] * 0.4 + 
+        region_summary["rank_avg"] * 0.3 + 
+        region_summary["rank_max"] * 0.3
+    ).rank(method="min")
+    
+    ranked = region_summary.sort_values("综合排名")
+    
     tab1, tab2, tab3, tab4 = st.tabs([
         "🏆 综合排名", 
         "📊 指标对比", 
@@ -549,33 +576,6 @@ def render_region_comparison(config, data_gen):
     
     with tab1:
         st.subheader("区域综合排名")
-        
-        region_summary = historical_data.groupby("region").agg({
-            "rainfall_mm": ["sum", "mean", "max", "min", "std"],
-            "latitude": "first",
-            "longitude": "first"
-        }).reset_index()
-        
-        region_summary.columns = [
-            "region", "total_rainfall", "avg_rainfall", "max_rainfall", 
-            "min_rainfall", "std_rainfall", "latitude", "longitude"
-        ]
-        
-        rain_days = historical_data[historical_data["rainfall_mm"] > 0].groupby("region").size()
-        total_days = historical_data.groupby("region").size()
-        region_summary["rain_ratio"] = (rain_days / total_days * 100).values
-        
-        region_summary["rank_total"] = region_summary["total_rainfall"].rank(ascending=False, method="min")
-        region_summary["rank_avg"] = region_summary["avg_rainfall"].rank(ascending=False, method="min")
-        region_summary["rank_max"] = region_summary["max_rainfall"].rank(ascending=False, method="min")
-        
-        region_summary["综合排名"] = (
-            region_summary["rank_total"] * 0.4 + 
-            region_summary["rank_avg"] * 0.3 + 
-            region_summary["rank_max"] * 0.3
-        ).rank(method="min")
-        
-        ranked = region_summary.sort_values("综合排名")
         
         col1, col2 = st.columns([3, 2])
         
@@ -753,21 +753,19 @@ def render_region_comparison(config, data_gen):
     with tab4:
         st.subheader("地理分布视图")
         
-        region_summary = historical_data.groupby("region").agg({
-            "rainfall_mm": "sum",
-            "latitude": "first",
-            "longitude": "first"
-        }).reset_index()
-        
         fig_map = px.scatter_mapbox(
             region_summary,
             lat="latitude",
             lon="longitude",
-            size="rainfall_mm",
-            color="rainfall_mm",
+            size="avg_rainfall",
+            color="total_rainfall",
             color_continuous_scale=px.colors.sequential.Blues,
             hover_name="region",
-            hover_data={"rainfall_mm": ":,.2f"},
+            hover_data={
+                "total_rainfall": ":,.2f",
+                "avg_rainfall": ":,.2f",
+                "max_rainfall": ":,.2f"
+            },
             zoom=3,
             center={"lat": 35, "lon": 105},
             title="各区域降雨量地理分布"
